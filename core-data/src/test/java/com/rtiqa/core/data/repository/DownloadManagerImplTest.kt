@@ -164,5 +164,6 @@ class DownloadManagerImplTest {
         override suspend fun updateLessonProgress(courseId: String, lessonId: String, request: LessonProgressRequestDto): Response<LessonProgressResponseDto> = error("unused")
         override suspend fun syncOfflineData(payload: NetworkSyncPayloadDto): Response<NetworkSyncResponseDto> = error("unused")
         override suspend fun getClassGradebook(classId: String): Response<ClassGradebookDto> = error("unused")
+        override suspend fun getAcademicClasses(): Response<List<AcademicClassDto>> = error("unused")
     }
 }

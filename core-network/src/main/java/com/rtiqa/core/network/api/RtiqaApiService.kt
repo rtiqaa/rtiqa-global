@@ -110,10 +110,20 @@ data class ClassGradebookDto(
     val scores: List<GradebookScoreDto>
 )
 
+data class AcademicClassDto(
+    val id: String,
+    val name: String,
+    val academicYear: String? = null,
+    val term: String? = null
+)
+
 /**
  * Production Retrofit interface for Rtiqa remote backend services.
  */
 interface RtiqaApiService {
+
+    @GET("api/v1/classes")
+    suspend fun getAcademicClasses(): Response<List<AcademicClassDto>>
 
     @POST("api/v1/auth/login")
     suspend fun login(

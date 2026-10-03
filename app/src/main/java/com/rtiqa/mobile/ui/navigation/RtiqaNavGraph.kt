@@ -76,6 +76,22 @@ import com.rtiqa.feature.admin.users.UserViewModelFactory
 import com.rtiqa.feature.admin.teacher.TeacherDashboardScreen
 import com.rtiqa.feature.admin.teacher.TeacherDashboardViewModel
 import com.rtiqa.feature.admin.teacher.TeacherDashboardUiAction
+import com.rtiqa.feature.admin.teacher.gradebook.AcademicGradebookScreen
+import com.rtiqa.feature.admin.teacher.gradebook.AcademicGradebookViewModel
+import com.rtiqa.feature.admin.teacher.gradebook.AcademicGradebookViewModelFactory
+import com.rtiqa.feature.admin.teacher.gradebook.GradebookClassSelectorScreen
+import com.rtiqa.feature.admin.teacher.gradebook.GradebookClassSelectorViewModel
+import com.rtiqa.feature.admin.teacher.gradebook.GradebookClassSelectorViewModelFactory
+
+object GradebookDestinations {
+    const val SELECTOR_ROUTE = "gradebook_classes"
+    const val ROUTE = "gradebook/{classId}"
+
+    fun createRoute(classId: String): String {
+        require(classId.isNotBlank()) { "classId must not be blank" }
+        return "gradebook/$classId"
+    }
+}
 
 @Composable
 fun RtiqaApp(
@@ -462,8 +478,53 @@ fun RtiqaApp(
                     uiEvent = teacherViewModel.uiEvent,
                     onAction = { action -> teacherViewModel.onAction(action) },
                     onBack = { navController.popBackStack() },
+                    onNavigateToGradebook = { navController.navigate(GradebookDestinations.SELECTOR_ROUTE) },
                     onNavigateToClasses = { navController.navigate("classes_management") },
                     onNavigateToAcademicPlatform = { navController.navigate("academic_platform") }
+                )
+            }
+
+            composable(route = GradebookDestinations.SELECTOR_ROUTE) {
+                val selectorViewModel: GradebookClassSelectorViewModel = viewModel(
+                    factory = GradebookClassSelectorViewModelFactory(
+                        getAcademicClassesUseCase =
+                            appDiContainer.domainUseCasesContainer.getAcademicClassesUseCase
+                    )
+                )
+                val selectorUiState by selectorViewModel.uiState.collectAsState()
+
+                GradebookClassSelectorScreen(
+                    uiState = selectorUiState,
+                    onClassClick = { classId ->
+                        navController.navigate(GradebookDestinations.createRoute(classId))
+                    },
+                    onRefresh = { selectorViewModel.refresh() },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = GradebookDestinations.ROUTE,
+                arguments = listOf(navArgument("classId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val classId = backStackEntry.arguments
+                    ?.getString("classId")
+                    ?.takeIf { it.isNotBlank() }
+
+                val gradebookViewModel: AcademicGradebookViewModel = viewModel(
+                    key = classId?.let { "gradebook_$it" },
+                    factory = AcademicGradebookViewModelFactory(
+                        getClassGradebookUseCase =
+                            appDiContainer.domainUseCasesContainer.getClassGradebookUseCase,
+                        initialClassId = classId
+                    )
+                )
+                val gradebookUiState by gradebookViewModel.uiState.collectAsState()
+
+                AcademicGradebookScreen(
+                    uiState = gradebookUiState,
+                    onAction = { action -> gradebookViewModel.onAction(action) },
+                    onBack = { navController.popBackStack() }
                 )
             }
 

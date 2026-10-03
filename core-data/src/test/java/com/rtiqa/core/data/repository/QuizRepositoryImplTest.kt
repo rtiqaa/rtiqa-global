@@ -25,6 +25,7 @@ import com.rtiqa.core.domain.model.QuestionType
 import com.rtiqa.core.domain.model.Quiz
 import com.rtiqa.core.domain.result.RtiqaResult
 import com.rtiqa.core.network.api.AuthResponseDto
+import com.rtiqa.core.network.api.AcademicClassDto
 import com.rtiqa.core.network.api.ClassGradebookDto
 import com.rtiqa.core.network.api.LessonCompletionResponseDto
 import com.rtiqa.core.network.api.LoginRequestDto
@@ -137,6 +138,8 @@ class FakeRtiqaApiService : RtiqaApiService {
     override suspend fun syncOfflineData(payload: NetworkSyncPayloadDto): Response<NetworkSyncResponseDto> = throw NotImplementedError()
     override suspend fun getClassGradebook(classId: String): Response<ClassGradebookDto> =
         Response.success(ClassGradebookDto(classId, emptyList(), emptyList(), emptyList()))
+    override suspend fun getAcademicClasses(): Response<List<AcademicClassDto>> =
+        throw NotImplementedError()
 }
 
 class QuizRepositoryImplTest {

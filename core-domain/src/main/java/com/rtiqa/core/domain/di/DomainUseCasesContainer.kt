@@ -7,6 +7,10 @@ import com.rtiqa.core.domain.repository.DownloadManagerContract
 import com.rtiqa.core.domain.repository.OfflineSyncContract
 import com.rtiqa.core.domain.repository.QuizRepositoryContract
 import com.rtiqa.core.domain.repository.UserRepositoryContract
+import com.rtiqa.core.domain.repository.AcademicClassRepository
+import com.rtiqa.core.domain.repository.GradebookRepository
+import com.rtiqa.core.domain.usecase.GetAcademicClassesUseCase
+import com.rtiqa.core.domain.usecase.GetClassGradebookUseCase
 import com.rtiqa.core.domain.usecase.*
 
 
@@ -130,11 +134,19 @@ class DomainUseCasesContainer(
     aiRepository: AiRepositoryContract,
     downloadManager: DownloadManagerContract,
     offlineSync: OfflineSyncContract,
+    gradebookRepository: GradebookRepository,
+    academicClassRepository: AcademicClassRepository,
     enterpriseRepository: EnterpriseRepository? = null,
     academicRepository: AcademicRepository? = null,
     classRepository: ClassRepository? = null,
     schoolManagementCoreRepository: SchoolManagementCoreRepository? = null
 ) {
+    val getClassGradebookUseCase: GetClassGradebookUseCase by lazy {
+        GetClassGradebookUseCase(gradebookRepository)
+    }
+    val getAcademicClassesUseCase: GetAcademicClassesUseCase by lazy {
+        GetAcademicClassesUseCase(academicClassRepository)
+    }
     val loginUseCase by lazy { LoginUseCase(authRepository) }
     val registerUseCase by lazy { RegisterUseCase(authRepository) }
     val resetPasswordUseCase by lazy { ResetPasswordUseCase(authRepository) }
