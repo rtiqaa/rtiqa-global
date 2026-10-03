@@ -21,6 +21,7 @@ class FakeCourseRepository : CourseRepositoryContract {
     val lessonsMap = mutableMapOf<String, Lesson>()
     var savedProgress: Float = 0f
     var markedCompletedId: String? = null
+    var completionResult: RtiqaResult<Unit> = RtiqaResult.Success(Unit)
 
     override fun getCourses(): Flow<List<Course>> = flowOf(emptyList())
     override fun getCoursesForSchool(schoolId: String): Flow<List<Course>> = flowOf(emptyList())
@@ -28,6 +29,7 @@ class FakeCourseRepository : CourseRepositoryContract {
     override fun getLessonsForCourse(courseId: String): Flow<List<Lesson>> = flowOf(lessonsMap.values.filter { it.courseId == courseId })
     
     override fun getLessonById(lessonId: String): Flow<Lesson?> = flowOf(lessonsMap[lessonId])
+    override suspend fun getCachedLessonById(lessonId: String): Lesson? = lessonsMap[lessonId]
     
     override fun getNextLesson(courseId: String, currentLessonId: String): Flow<Lesson?> {
         val current = lessonsMap[currentLessonId] ?: return flowOf(null)
@@ -42,6 +44,7 @@ class FakeCourseRepository : CourseRepositoryContract {
 
     override suspend fun markLessonCompleted(lessonId: String, courseId: String): RtiqaResult<Unit> {
         markedCompletedId = lessonId
+        if (completionResult is RtiqaResult.Error) return completionResult
         val existing = lessonsMap[lessonId]
         if (existing != null) {
             lessonsMap[lessonId] = existing.copy(isCompleted = true)
@@ -140,5 +143,38 @@ class LessonUseCasesTest {
         val secondResult = completeLessonUseCase("l1", "c1")
         assertTrue(secondResult is RtiqaResult.Success)
         assertEquals(25, userRepo.xpAdded) // Still 25, not 50!
+    }
+
+    @Test
+    fun persistedCompletedLesson_doesNotAwardXpAfterNewUseCaseInstance() = runBlocking {
+        courseRepo.lessonsMap["l1"] = courseRepo.lessonsMap.getValue("l1").copy(isCompleted = true)
+
+        val recreatedUseCase = CompleteLessonUseCase(courseRepo, userRepo)
+        val result = recreatedUseCase("l1", "c1")
+
+        assertTrue(result is RtiqaResult.Success)
+        assertEquals(0, userRepo.xpAdded)
+        assertEquals(null, courseRepo.markedCompletedId)
+    }
+
+    @Test
+    fun missingCachedLesson_doesNotAwardXp() = runBlocking {
+        val result = completeLessonUseCase("missing", "c1")
+
+        assertTrue(result is RtiqaResult.Error)
+        assertEquals(0, userRepo.xpAdded)
+        assertEquals(null, courseRepo.markedCompletedId)
+    }
+
+    @Test
+    fun completionFailure_doesNotAwardXp() = runBlocking {
+        courseRepo.completionResult = RtiqaResult.Error(
+            com.rtiqa.core.domain.error.RtiqaError.NetworkError("completion failed")
+        )
+
+        val result = completeLessonUseCase("l1", "c1")
+
+        assertTrue(result is RtiqaResult.Error)
+        assertEquals(0, userRepo.xpAdded)
     }
 }
