@@ -1,5 +1,6 @@
 package com.rtiqa.core.network.model
 
+import com.rtiqa.core.network.api.AcademicClassDto
 import com.rtiqa.core.network.api.LessonProgressRequestDto
 import com.rtiqa.core.network.api.LessonProgressResponseDto
 import com.rtiqa.core.network.api.NetworkCourseDto
@@ -172,5 +173,51 @@ class RestDtoSerializationTest {
         assertEquals(50.0f, dto?.courseProgressPercent ?: 0f, 0.01f)
         assertEquals(6, dto?.completedLessons)
         assertEquals(12, dto?.totalLessons)
+    }
+
+    @Test
+    fun `AcademicClassDto serializes and deserializes correctly matching Ktor response`() {
+        val ktorJson = """
+            {
+              "id": "c_math_101",
+              "name": "الصف الأول ثانوي - أ",
+              "academicYear": "1446-1447",
+              "term": "الفصل الأول"
+            }
+        """.trimIndent()
+
+        val adapter = moshi.adapter(AcademicClassDto::class.java)
+        val dto = adapter.fromJson(ktorJson)
+
+        assertNotNull(dto)
+        assertEquals("c_math_101", dto?.id)
+        assertEquals("الصف الأول ثانوي - أ", dto?.name)
+        assertEquals("1446-1447", dto?.academicYear)
+        assertEquals("الفصل الأول", dto?.term)
+
+        val serializedJson = adapter.toJson(dto)
+        val deserializedAgain = adapter.fromJson(serializedJson)
+        assertEquals(dto, deserializedAgain)
+    }
+
+    @Test
+    fun `AcademicClassDto preserves nullable academicYear and term as null`() {
+        val ktorJson = """
+            {
+              "id": "c_science_201",
+              "name": "الصف الثاني ثانوي - ب",
+              "academicYear": null,
+              "term": null
+            }
+        """.trimIndent()
+
+        val adapter = moshi.adapter(AcademicClassDto::class.java)
+        val dto = adapter.fromJson(ktorJson)
+
+        assertNotNull(dto)
+        assertEquals("c_science_201", dto?.id)
+        assertEquals("الصف الثاني ثانوي - ب", dto?.name)
+        assertNull(dto?.academicYear)
+        assertNull(dto?.term)
     }
 }

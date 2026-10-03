@@ -76,51 +76,13 @@ class AcademicGradebookViewModel(
                 setState { copy(currentEditScoreValue = action.value) }
             }
             is AcademicGradebookUiAction.SaveScoreEditor -> {
-                val editPair = currentState.editingStudentScore ?: return
-                val student = editPair.first
-                val column = editPair.second
-                val newScoreVal = currentState.currentEditScoreValue.toDoubleOrNull()
-
-                if (newScoreVal != null && (newScoreVal < 0 || newScoreVal > column.maxScore)) {
-                    sendEvent(AcademicGradebookUiEvent.ShowToast("الدرجة يجب أن تكون بين 0 و ${column.maxScore}"))
-                    return
-                }
-
-                // Update score in students list
-                val updatedStudents = currentState.students.map { s ->
-                    if (s.studentId == student.studentId) {
-                        val newScores = s.scores.toMutableMap()
-                        newScores[column.id] = StudentAssessmentScore(
-                            columnId = column.id,
-                            score = newScoreVal,
-                            isExcused = false
-                        )
-                        // Recompute total
-                        val total = newScores.values.mapNotNull { it.score }.sum()
-                        s.copy(
-                            scores = newScores,
-                            totalScore = total,
-                            percentage = (total / s.maxPossibleScore) * 100.0
-                        )
-                    } else {
-                        s
-                    }
-                }
-
-                // Recompute class stats
-                val averages = computeStats(updatedStudents)
-
                 setState {
                     copy(
-                        students = updatedStudents,
                         editingStudentScore = null,
-                        currentEditScoreValue = "",
-                        classAverage = averages.first,
-                        highestScore = averages.second,
-                        lowestScore = averages.third
+                        currentEditScoreValue = ""
                     )
                 }
-                sendEvent(AcademicGradebookUiEvent.ShowToast("تم حفظ درجة الطالب ${student.studentName} بنجاح"))
+                sendEvent(AcademicGradebookUiEvent.ShowToast("تعديل الدرجات غير متاح بعد"))
             }
             is AcademicGradebookUiAction.DismissScoreEditor -> {
                 setState { copy(editingStudentScore = null, currentEditScoreValue = "") }
@@ -132,21 +94,10 @@ class AcademicGradebookViewModel(
                 setState { copy(showAddAssessmentDialog = false) }
             }
             is AcademicGradebookUiAction.SaveNewAssessment -> {
-                val newCol = AssessmentColumn(
-                    id = "col-${System.currentTimeMillis()}",
-                    title = action.title,
-                    maxScore = action.maxScore,
-                    weightPercentage = action.weight,
-                    category = action.category
-                )
-                val updatedCols = currentState.columns + newCol
                 setState {
-                    copy(
-                        columns = updatedCols,
-                        showAddAssessmentDialog = false
-                    )
+                    copy(showAddAssessmentDialog = false)
                 }
-                sendEvent(AcademicGradebookUiEvent.ShowToast("تمت إضافة التقييم الجديد: ${action.title}"))
+                sendEvent(AcademicGradebookUiEvent.ShowToast("إضافة التقييمات غير متاحة بعد"))
             }
             is AcademicGradebookUiAction.OpenExportDialog -> {
                 setState { copy(showExportDialog = true) }
@@ -156,7 +107,7 @@ class AcademicGradebookViewModel(
             }
             is AcademicGradebookUiAction.ExportGradebook -> {
                 setState { copy(showExportDialog = false) }
-                sendEvent(AcademicGradebookUiEvent.ShowToast("جاري تصدير كشف الدرجات بصيغة ${action.format} وتم حفظه بنجاح"))
+                sendEvent(AcademicGradebookUiEvent.ShowToast("تصدير سجل الدرجات غير متاح بعد"))
             }
         }
     }

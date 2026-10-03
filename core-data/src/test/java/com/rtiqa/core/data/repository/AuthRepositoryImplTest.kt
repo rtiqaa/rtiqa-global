@@ -6,7 +6,9 @@ import com.rtiqa.core.database.dao.UserProfileDao
 import com.rtiqa.core.database.entity.UserProfileEntity
 import com.rtiqa.core.domain.error.RtiqaError
 import com.rtiqa.core.domain.result.RtiqaResult
+import com.rtiqa.core.network.api.AcademicClassDto
 import com.rtiqa.core.network.api.AuthResponseDto
+import com.rtiqa.core.network.api.ClassGradebookDto
 import com.rtiqa.core.network.api.LessonCompletionResponseDto
 import com.rtiqa.core.network.api.LoginRequestDto
 import com.rtiqa.core.network.api.NetworkCourseDto
@@ -111,6 +113,14 @@ class AuthRepositoryImplTest {
                     totalLessons = 1
                 )
             )
+        }
+
+        override suspend fun getClassGradebook(classId: String): Response<ClassGradebookDto> {
+            throw NotImplementedError()
+        }
+
+        override suspend fun getAcademicClasses(): Response<List<AcademicClassDto>> {
+            throw NotImplementedError()
         }
     }
 

@@ -339,4 +339,75 @@ class RtiqaApiServiceContractTest {
         assertTrue(gradebook?.assessments?.isEmpty() == true)
         assertTrue(gradebook?.scores?.isEmpty() == true)
     }
+
+    @Test
+    fun getAcademicClasses_sendsCorrectPathAndReturnsClassesList() = runTest {
+        val classesJson = """
+            [
+              {
+                "id": "c_math_101",
+                "name": "الصف الأول ثانوي - أ",
+                "academicYear": "1446-1447",
+                "term": "الفصل الأول"
+              },
+              {
+                "id": "c_science_201",
+                "name": "الصف الثاني ثانوي - ب",
+                "academicYear": null,
+                "term": null
+              }
+            ]
+        """.trimIndent()
+
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(classesJson)
+                .addHeader("Content-Type", "application/json")
+        )
+
+        val response = apiService.getAcademicClasses()
+        val recordedRequest = mockWebServer.takeRequest()
+
+        assertEquals("GET", recordedRequest.method)
+        assertEquals("/api/v1/classes", recordedRequest.path)
+
+        assertTrue(response.isSuccessful)
+        val classes = response.body()
+        assertNotNull(classes)
+        assertEquals(2, classes?.size)
+
+        val first = classes?.get(0)
+        assertEquals("c_math_101", first?.id)
+        assertEquals("الصف الأول ثانوي - أ", first?.name)
+        assertEquals("1446-1447", first?.academicYear)
+        assertEquals("الفصل الأول", first?.term)
+
+        val second = classes?.get(1)
+        assertEquals("c_science_201", second?.id)
+        assertEquals("الصف الثاني ثانوي - ب", second?.name)
+        assertNull(second?.academicYear)
+        assertNull(second?.term)
+    }
+
+    @Test
+    fun getAcademicClasses_deserializesEmptyArrayCorrectly() = runTest {
+        mockWebServer.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("[]")
+                .addHeader("Content-Type", "application/json")
+        )
+
+        val response = apiService.getAcademicClasses()
+        val recordedRequest = mockWebServer.takeRequest()
+
+        assertEquals("GET", recordedRequest.method)
+        assertEquals("/api/v1/classes", recordedRequest.path)
+
+        assertTrue(response.isSuccessful)
+        val classes = response.body()
+        assertNotNull(classes)
+        assertTrue(classes?.isEmpty() == true)
+    }
 }

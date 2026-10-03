@@ -3,6 +3,14 @@ package com.rtiqa.backend.gradebook
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class AcademicClassDto(
+    val id: String,
+    val name: String,
+    val academicYear: String? = null,
+    val term: String? = null
+)
+
+@Serializable
 data class GradebookStudentDto(
     val studentId: String,
     val displayName: String,
