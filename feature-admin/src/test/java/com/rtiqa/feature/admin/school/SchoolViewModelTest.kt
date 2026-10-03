@@ -231,6 +231,7 @@ class SchoolViewModelTest {
                 override fun getCourseById(courseId: String): Flow<com.rtiqa.core.domain.model.Course?> = flowOf(null)
                 override fun getLessonsForCourse(courseId: String): Flow<List<com.rtiqa.core.domain.model.Lesson>> = flowOf(emptyList())
                 override fun getLessonById(lessonId: String): Flow<com.rtiqa.core.domain.model.Lesson?> = flowOf(null)
+                override suspend fun getCachedLessonById(lessonId: String): com.rtiqa.core.domain.model.Lesson? = null
                 override fun getNextLesson(courseId: String, currentLessonId: String): Flow<com.rtiqa.core.domain.model.Lesson?> = flowOf(null)
                 override fun getPagedCourses(request: com.rtiqa.core.domain.model.PageRequest): Flow<com.rtiqa.core.domain.model.PagedData<com.rtiqa.core.domain.model.Course>> = flowOf(com.rtiqa.core.domain.model.PagedData(emptyList(), 0, 1, 1, false))
                 override suspend fun searchCourses(query: String): List<com.rtiqa.core.domain.model.Course> = emptyList()
