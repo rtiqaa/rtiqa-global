@@ -96,8 +96,10 @@ fun AcademicGradebookScreen(
                             .find { it.classId == uiState.selectedClassId }?.className
                             ?: uiState.selectedClassId.takeIf { it.isNotBlank() }
                         if (classLabel != null) {
+                            val termText = uiState.selectedTerm?.takeIf { it.isNotBlank() }
+                            val subtitleText = if (termText != null) "$classLabel • $termText" else classLabel
                             Text(
-                                text = "$classLabel • ${uiState.selectedTerm}",
+                                text = subtitleText,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

@@ -24,6 +24,7 @@ import com.rtiqa.core.domain.model.Question
 import com.rtiqa.core.domain.model.QuestionType
 import com.rtiqa.core.domain.model.Quiz
 import com.rtiqa.core.domain.result.RtiqaResult
+import com.rtiqa.core.network.api.AcademicClassDto
 import com.rtiqa.core.network.api.AuthResponseDto
 import com.rtiqa.core.network.api.AcademicClassDto
 import com.rtiqa.core.network.api.ClassGradebookDto

@@ -48,7 +48,7 @@ data class StudentGradeRow(
     val totalScore: Double,
     val maxPossibleScore: Double = 100.0,
     val percentage: Double = if (maxPossibleScore > 0) (totalScore / maxPossibleScore) * 100.0 else 0.0,
-    val attendanceRate: Float = 0.95f,
+    val attendanceRate: Float? = null,
     val status: GradeStatus = when {
         percentage >= 90 -> GradeStatus.EXCELLENT
         percentage >= 80 -> GradeStatus.VERY_GOOD
@@ -74,7 +74,7 @@ data class GradebookClassOption(
 data class AcademicGradebookUiState(
     val selectedClassId: String = "",
     val availableClasses: List<GradebookClassOption> = emptyList(),
-    val selectedTerm: String = "الفصل الدراسي الثاني 1447هـ",
+    val selectedTerm: String? = null,
     val columns: List<AssessmentColumn> = emptyList(),
     val students: List<StudentGradeRow> = emptyList(),
     val searchQuery: String = "",
@@ -97,7 +97,7 @@ data class AcademicGradebookUiState(
  */
 sealed interface AcademicGradebookUiAction : ViewUiAction {
     data class SelectClass(val classId: String) : AcademicGradebookUiAction
-    data class SelectTerm(val term: String) : AcademicGradebookUiAction
+    data class SelectTerm(val term: String?) : AcademicGradebookUiAction
     data class SearchQueryChanged(val query: String) : AcademicGradebookUiAction
     data class FilterStatus(val status: GradeStatus?) : AcademicGradebookUiAction
     data class SelectViewMode(val modeIndex: Int) : AcademicGradebookUiAction

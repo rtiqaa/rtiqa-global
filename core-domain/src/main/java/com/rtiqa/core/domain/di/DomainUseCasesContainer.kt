@@ -38,10 +38,14 @@ import com.rtiqa.core.domain.usecase.*
 
 
 
-import com.rtiqa.core.domain.repository.EnterpriseRepository
+import com.rtiqa.core.domain.repository.AcademicClassRepository
 import com.rtiqa.core.domain.repository.AcademicRepository
 import com.rtiqa.core.domain.repository.ClassRepository
+import com.rtiqa.core.domain.repository.EnterpriseRepository
+import com.rtiqa.core.domain.repository.GradebookRepository
 import com.rtiqa.core.domain.repository.SchoolManagementCoreRepository
+import com.rtiqa.core.domain.usecase.GetAcademicClassesUseCase
+import com.rtiqa.core.domain.usecase.GetClassGradebookUseCase
 
 
 
@@ -139,7 +143,9 @@ class DomainUseCasesContainer(
     enterpriseRepository: EnterpriseRepository? = null,
     academicRepository: AcademicRepository? = null,
     classRepository: ClassRepository? = null,
-    schoolManagementCoreRepository: SchoolManagementCoreRepository? = null
+    schoolManagementCoreRepository: SchoolManagementCoreRepository? = null,
+    gradebookRepository: GradebookRepository,
+    academicClassRepository: AcademicClassRepository
 ) {
     val getClassGradebookUseCase: GetClassGradebookUseCase by lazy {
         GetClassGradebookUseCase(gradebookRepository)
@@ -281,4 +287,14 @@ class DomainUseCasesContainer(
     val deleteStudentEnrollmentUseCase by lazy { schoolManagementCoreRepositoryInstance?.let { DeleteStudentEnrollmentUseCase(it) } }
     val evaluateUserPermissionUseCase by lazy { EvaluateUserPermissionUseCase() }
     val checkSchoolAccessUseCase by lazy { CheckSchoolAccessUseCase() }
+
+    // Gradebook UseCases
+    val getClassGradebookUseCase: GetClassGradebookUseCase by lazy {
+        GetClassGradebookUseCase(gradebookRepository)
+    }
+
+    // Academic Classes UseCase
+    val getAcademicClassesUseCase: GetAcademicClassesUseCase by lazy {
+        GetAcademicClassesUseCase(academicClassRepository)
+    }
 }

@@ -13,6 +13,7 @@ import com.rtiqa.core.domain.error.RtiqaError
 import com.rtiqa.core.domain.repository.AuthRemoteDataSource
 import com.rtiqa.core.domain.repository.RemoteAuthUser
 import com.rtiqa.core.domain.result.RtiqaResult
+import com.rtiqa.core.network.api.AcademicClassDto
 import com.rtiqa.core.network.api.AuthResponseDto
 import com.rtiqa.core.network.api.AcademicClassDto
 import com.rtiqa.core.network.api.ClassGradebookDto

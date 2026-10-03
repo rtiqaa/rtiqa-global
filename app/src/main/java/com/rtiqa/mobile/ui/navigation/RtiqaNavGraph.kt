@@ -660,7 +660,56 @@ fun RtiqaApp(
                     onBack = { navController.popBackStack() },
                 )
             }
+
+            composable(route = "gradebook_classes") {
+                val selectorViewModel: GradebookClassSelectorViewModel = viewModel(
+                    factory = GradebookClassSelectorViewModelFactory(
+                        getAcademicClassesUseCase = appDiContainer.domainUseCasesContainer.getAcademicClassesUseCase
+                    )
+                )
+                val selectorUiState by selectorViewModel.uiState.collectAsState()
+                GradebookClassSelectorScreen(
+                    uiState = selectorUiState,
+                    onClassClick = { classId ->
+                        navController.navigate(
+                            GradebookDestinations.createRoute(classId)
+                        )
+                    },
+                    onRefresh = { selectorViewModel.refresh() },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = "gradebook/{classId}",
+                arguments = listOf(navArgument("classId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val classId = backStackEntry.arguments?.getString("classId")?.takeIf { it.isNotBlank() }
+                val gradebookViewModel: AcademicGradebookViewModel = viewModel(
+                    key = classId?.let { "gradebook_$it" },
+                    factory = AcademicGradebookViewModelFactory(
+                        getClassGradebookUseCase = appDiContainer.domainUseCasesContainer.getClassGradebookUseCase,
+                        initialClassId = classId
+                    )
+                )
+                val gradebookUiState by gradebookViewModel.uiState.collectAsState()
+                AcademicGradebookScreen(
+                    uiState = gradebookUiState,
+                    onAction = { action -> gradebookViewModel.onAction(action) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
         }
     }
 }
+}
+
+object GradebookDestinations {
+    const val SELECTOR_ROUTE = "gradebook_classes"
+    const val ROUTE = "gradebook/{classId}"
+
+    fun createRoute(classId: String): String {
+        require(classId.isNotBlank()) { "classId must not be blank" }
+        return "gradebook/$classId"
+    }
 }

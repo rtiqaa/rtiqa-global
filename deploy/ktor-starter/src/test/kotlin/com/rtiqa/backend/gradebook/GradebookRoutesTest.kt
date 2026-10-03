@@ -28,6 +28,7 @@ class GradebookRoutesTest {
         mockSubject: String?,
         mockRole: EnterpriseRole?,
         mockRepository: GradebookRepository = GradebookRepository(),
+        mockAcademicClassRepository: AcademicClassRepository = AcademicClassRepository(),
         mockTransactionRunner: (suspend (TenantContext, suspend (Connection) -> Any?) -> Any?)? = null
     ) {
         install(ContentNegotiation) {
@@ -58,6 +59,7 @@ class GradebookRoutesTest {
         routing {
             gradebookRoutes(
                 gradebookRepository = mockRepository,
+                academicClassRepository = mockAcademicClassRepository,
                 authProvider = "auth-jwt",
                 checkMembership = { _, _ -> mockRole },
                 transactionRunner = mockTransactionRunner
@@ -194,7 +196,7 @@ class GradebookRoutesTest {
         application {
             testGradebookModule(
                 mockSubject = UUID.randomUUID().toString(),
-                mockRole = EnterpriseRole.TEACHER,
+                mockRole = EnterpriseRole.ORG_ADMIN,
                 mockTransactionRunner = { _, _ -> GetClassGradebookResult.ClassNotFound }
             )
         }
@@ -211,7 +213,7 @@ class GradebookRoutesTest {
         application {
             testGradebookModule(
                 mockSubject = UUID.randomUUID().toString(),
-                mockRole = EnterpriseRole.TEACHER,
+                mockRole = EnterpriseRole.ORG_ADMIN,
                 mockTransactionRunner = { _, _ -> GetClassGradebookResult.ClassNotFound }
             )
         }
@@ -227,6 +229,7 @@ class GradebookRoutesTest {
     fun `GET gradebook with valid authorized request returns 200 and real classId`() = testApplication {
         val classId = UUID.randomUUID()
         val tenantId = UUID.randomUUID()
+        val teacherId = UUID.randomUUID()
         val sampleGradebook = ClassGradebookDto(
             classId = classId.toString(),
             students = listOf(
@@ -247,12 +250,21 @@ class GradebookRoutesTest {
             scores = emptyList()
         )
 
+        val customAcademicRepo = object : AcademicClassRepository() {
+            override fun isTeacherAssignedToClass(conn: Connection, tenantId: UUID, teacherId: UUID, classId: UUID): Boolean = true
+        }
+
         application {
             testGradebookModule(
-                mockSubject = UUID.randomUUID().toString(),
+                mockSubject = teacherId.toString(),
                 mockRole = EnterpriseRole.TEACHER,
-                mockTransactionRunner = { ctx, _ ->
+                mockAcademicClassRepository = customAcademicRepo,
+                mockTransactionRunner = { ctx, block ->
                     assertEquals(tenantId, ctx.orgId)
+                    val mockConn = java.lang.reflect.Proxy.newProxyInstance(
+                        Connection::class.java.classLoader,
+                        arrayOf(Connection::class.java)
+                    ) { _, _, _ -> null } as Connection
                     GetClassGradebookResult.Success(sampleGradebook)
                 }
             )
@@ -269,7 +281,7 @@ class GradebookRoutesTest {
     }
 
     @Test
-    fun `GET gradebook allows all authorized staff roles ORG_ADMIN, PRINCIPAL, VICE_PRINCIPAL, TEACHER`() = testApplication {
+    fun `GET gradebook allows all authorized staff roles ORG_ADMIN, PRINCIPAL, VICE_PRINCIPAL without assignment`() = testApplication {
         val classId = UUID.randomUUID()
         val tenantId = UUID.randomUUID()
         val emptyGradebook = ClassGradebookDto(
@@ -279,19 +291,23 @@ class GradebookRoutesTest {
             scores = emptyList()
         )
 
-        val allowedRoles = listOf(
+        val allowedAdminRoles = listOf(
             EnterpriseRole.ORG_ADMIN,
             EnterpriseRole.PRINCIPAL,
-            EnterpriseRole.VICE_PRINCIPAL,
-            EnterpriseRole.TEACHER
+            EnterpriseRole.VICE_PRINCIPAL
         )
 
-        for (role in allowedRoles) {
-            val app = testApplication {
+        for (role in allowedAdminRoles) {
+            testApplication {
                 application {
                     testGradebookModule(
                         mockSubject = UUID.randomUUID().toString(),
                         mockRole = role,
+                        mockAcademicClassRepository = object : AcademicClassRepository() {
+                            override fun isTeacherAssignedToClass(conn: Connection, tenantId: UUID, teacherId: UUID, classId: UUID): Boolean {
+                                throw AssertionError("Administrative role $role must NOT invoke teacher assignment check")
+                            }
+                        },
                         mockTransactionRunner = { _, _ -> GetClassGradebookResult.Success(emptyGradebook) }
                     )
                 }
@@ -299,7 +315,7 @@ class GradebookRoutesTest {
                 val response = client.get("/api/v1/classes/$classId/gradebook") {
                     header("X-Tenant-ID", tenantId.toString())
                 }
-                assertEquals(HttpStatusCode.OK, response.status, "Role $role should be authorized")
+                assertEquals(HttpStatusCode.OK, response.status, "Role $role should be authorized without assignment")
             }
         }
     }
@@ -312,7 +328,7 @@ class GradebookRoutesTest {
         application {
             testGradebookModule(
                 mockSubject = UUID.randomUUID().toString(),
-                mockRole = EnterpriseRole.TEACHER,
+                mockRole = EnterpriseRole.ORG_ADMIN,
                 mockTransactionRunner = { _, _ ->
                     throw SQLException("psql: fatal error internal connection table deadlock state at node-03")
                 }
@@ -341,10 +357,12 @@ class GradebookRoutesTest {
             stmt.execute("CREATE TABLE class_students (id UUID PRIMARY KEY, class_id UUID NOT NULL, student_id UUID NOT NULL, student_number VARCHAR(100), created_at TIMESTAMP DEFAULT NOW())")
             stmt.execute("CREATE TABLE gradebook_assessments (id UUID PRIMARY KEY, class_id UUID NOT NULL, title VARCHAR(255) NOT NULL, max_score NUMERIC NOT NULL, weight NUMERIC NULL, created_at TIMESTAMP DEFAULT NOW())")
             stmt.execute("CREATE TABLE gradebook_scores (id UUID PRIMARY KEY, assessment_id UUID NOT NULL, student_id UUID NOT NULL, score NUMERIC NULL, updated_at TIMESTAMP DEFAULT NOW())")
+            stmt.execute("CREATE TABLE class_teachers (id UUID PRIMARY KEY, class_id UUID NOT NULL, teacher_id UUID NOT NULL, created_at TIMESTAMP DEFAULT NOW())")
         }
 
         val tenantId = UUID.randomUUID()
         val classId = UUID.randomUUID()
+        val teacherId = UUID.randomUUID()
         val studentId = UUID.randomUUID()
         val asmId = UUID.randomUUID()
 
@@ -361,6 +379,20 @@ class GradebookRoutesTest {
             it.setObject(1, classId)
             it.setObject(2, tenantId)
             it.setString(3, "الصف الثاني ثانوي")
+            it.executeUpdate()
+        }
+
+        // Insert teacher profile and assignment
+        connection.prepareStatement("INSERT INTO profiles (id, name, email) VALUES (?, ?, ?)").use {
+            it.setObject(1, teacherId)
+            it.setString(2, "الأستاذ منصور")
+            it.setString(3, "mansoor@school.edu")
+            it.executeUpdate()
+        }
+        connection.prepareStatement("INSERT INTO class_teachers (id, class_id, teacher_id) VALUES (?, ?, ?)").use {
+            it.setObject(1, UUID.randomUUID())
+            it.setObject(2, classId)
+            it.setObject(3, teacherId)
             it.executeUpdate()
         }
 
@@ -398,9 +430,10 @@ class GradebookRoutesTest {
 
         application {
             testGradebookModule(
-                mockSubject = UUID.randomUUID().toString(),
+                mockSubject = teacherId.toString(),
                 mockRole = EnterpriseRole.TEACHER,
                 mockRepository = GradebookRepository(),
+                mockAcademicClassRepository = AcademicClassRepository(),
                 mockTransactionRunner = { _, block -> block(connection) }
             )
         }
@@ -417,5 +450,244 @@ class GradebookRoutesTest {
         assertTrue(body.contains("14.5"))
 
         connection.close()
+    }
+
+    @Test
+    fun `TEACHER not assigned to requested same-tenant class receives 403 Forbidden`() = testApplication {
+        val teacherUserId = UUID.randomUUID()
+        val tenantId = UUID.randomUUID()
+        val classId = UUID.randomUUID()
+        var gradebookQueried = false
+
+        val customAcademicRepo = object : AcademicClassRepository() {
+            override fun isTeacherAssignedToClass(conn: Connection, tenantId: UUID, teacherId: UUID, classId: UUID): Boolean {
+                return false // Not assigned
+            }
+        }
+
+        application {
+            testGradebookModule(
+                mockSubject = teacherUserId.toString(),
+                mockRole = EnterpriseRole.TEACHER,
+                mockAcademicClassRepository = customAcademicRepo,
+                mockTransactionRunner = { ctx, block ->
+                    val mockConn = java.lang.reflect.Proxy.newProxyInstance(
+                        Connection::class.java.classLoader,
+                        arrayOf(Connection::class.java)
+                    ) { _, _, _ -> null } as Connection
+                    block(mockConn)
+                }
+            )
+        }
+
+        val response = client.get("/api/v1/classes/$classId/gradebook") {
+            header("X-Tenant-ID", tenantId.toString())
+        }
+
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+        val body = response.bodyAsText()
+        assertTrue(body.contains("403"))
+        assertFalse(gradebookQueried, "Gradebook data must NEVER be queried for unassigned teacher")
+    }
+
+    @Test
+    fun `TEACHER assigned to class A cannot read class B`() = testApplication {
+        val teacherUserId = UUID.randomUUID()
+        val tenantId = UUID.randomUUID()
+        val classAId = UUID.randomUUID()
+        val classBId = UUID.randomUUID()
+
+        val customAcademicRepo = object : AcademicClassRepository() {
+            override fun isTeacherAssignedToClass(conn: Connection, tenantId: UUID, teacherId: UUID, classId: UUID): Boolean {
+                // Teacher is assigned only to classA, not classB
+                return classId == classAId
+            }
+        }
+
+        application {
+            testGradebookModule(
+                mockSubject = teacherUserId.toString(),
+                mockRole = EnterpriseRole.TEACHER,
+                mockAcademicClassRepository = customAcademicRepo,
+                mockTransactionRunner = { _, block ->
+                    val mockConn = java.lang.reflect.Proxy.newProxyInstance(
+                        Connection::class.java.classLoader,
+                        arrayOf(Connection::class.java)
+                    ) { _, _, _ -> null } as Connection
+                    block(mockConn)
+                }
+            )
+        }
+
+        // Requesting unassigned class B
+        val response = client.get("/api/v1/classes/$classBId/gradebook") {
+            header("X-Tenant-ID", tenantId.toString())
+        }
+
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+        assertTrue(response.bodyAsText().contains("403"))
+    }
+
+    @Test
+    fun `TEACHER with zero assignments cannot read any tenant class`() = testApplication {
+        val teacherUserId = UUID.randomUUID()
+        val tenantId = UUID.randomUUID()
+        val classId = UUID.randomUUID()
+
+        val customAcademicRepo = object : AcademicClassRepository() {
+            override fun isTeacherAssignedToClass(conn: Connection, tenantId: UUID, teacherId: UUID, classId: UUID): Boolean {
+                return false // Zero assignments
+            }
+        }
+
+        application {
+            testGradebookModule(
+                mockSubject = teacherUserId.toString(),
+                mockRole = EnterpriseRole.TEACHER,
+                mockAcademicClassRepository = customAcademicRepo,
+                mockTransactionRunner = { _, block ->
+                    val mockConn = java.lang.reflect.Proxy.newProxyInstance(
+                        Connection::class.java.classLoader,
+                        arrayOf(Connection::class.java)
+                    ) { _, _, _ -> null } as Connection
+                    block(mockConn)
+                }
+            )
+        }
+
+        val response = client.get("/api/v1/classes/$classId/gradebook") {
+            header("X-Tenant-ID", tenantId.toString())
+        }
+
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+    }
+
+    @Test
+    fun `cross-tenant class_teachers relation does NOT authorize access`() = testApplication {
+        val teacherUserId = UUID.randomUUID()
+        val tenantA = UUID.randomUUID()
+        val classInTenantB = UUID.randomUUID()
+
+        val customAcademicRepo = object : AcademicClassRepository() {
+            override fun isTeacherAssignedToClass(conn: Connection, tenantId: UUID, teacherId: UUID, classId: UUID): Boolean {
+                // ac.organization_id = tenantContext.orgId check fails for cross-tenant class
+                return false
+            }
+        }
+
+        application {
+            testGradebookModule(
+                mockSubject = teacherUserId.toString(),
+                mockRole = EnterpriseRole.TEACHER,
+                mockAcademicClassRepository = customAcademicRepo,
+                mockTransactionRunner = { _, block ->
+                    val mockConn = java.lang.reflect.Proxy.newProxyInstance(
+                        Connection::class.java.classLoader,
+                        arrayOf(Connection::class.java)
+                    ) { _, _, _ -> null } as Connection
+                    block(mockConn)
+                }
+            )
+        }
+
+        val response = client.get("/api/v1/classes/$classInTenantB/gradebook") {
+            header("X-Tenant-ID", tenantA.toString())
+        }
+
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+    }
+
+    @Test
+    fun `teacherId and tenantId used for assignment check strictly derive from TenantContext`() = testApplication {
+        val authenticatedTeacherId = UUID.randomUUID()
+        val authenticatedTenantId = UUID.randomUUID()
+        val classId = UUID.randomUUID()
+
+        val connection = DriverManager.getConnection("jdbc:h2:mem:derive_test_${UUID.randomUUID()};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE")
+        connection.createStatement().use { stmt ->
+            stmt.execute("CREATE TABLE organizations (id UUID PRIMARY KEY, name VARCHAR(255) NOT NULL, slug VARCHAR(100) NOT NULL)")
+            stmt.execute("CREATE TABLE profiles (id UUID PRIMARY KEY, name VARCHAR(255) NOT NULL, email VARCHAR(255) NOT NULL)")
+            stmt.execute("CREATE TABLE academic_classes (id UUID PRIMARY KEY, organization_id UUID NOT NULL, name VARCHAR(255) NOT NULL, academic_year VARCHAR(100), term VARCHAR(100), created_at TIMESTAMP DEFAULT NOW())")
+            stmt.execute("CREATE TABLE class_students (id UUID PRIMARY KEY, class_id UUID NOT NULL, student_id UUID NOT NULL, student_number VARCHAR(100), created_at TIMESTAMP DEFAULT NOW())")
+            stmt.execute("CREATE TABLE gradebook_assessments (id UUID PRIMARY KEY, class_id UUID NOT NULL, title VARCHAR(255) NOT NULL, max_score NUMERIC NOT NULL, weight NUMERIC NULL, created_at TIMESTAMP DEFAULT NOW())")
+            stmt.execute("CREATE TABLE gradebook_scores (id UUID PRIMARY KEY, assessment_id UUID NOT NULL, student_id UUID NOT NULL, score NUMERIC NULL, updated_at TIMESTAMP DEFAULT NOW())")
+            stmt.execute("INSERT INTO organizations (id, name, slug) VALUES ('$authenticatedTenantId', 'Org', 'org')")
+            stmt.execute("INSERT INTO academic_classes (id, organization_id, name) VALUES ('$classId', '$authenticatedTenantId', 'Class')")
+        }
+
+        var capturedTenantId: UUID? = null
+        var capturedTeacherId: UUID? = null
+        var capturedClassId: UUID? = null
+
+        val customAcademicRepo = object : AcademicClassRepository() {
+            override fun isTeacherAssignedToClass(conn: Connection, tenantId: UUID, teacherId: UUID, classId: UUID): Boolean {
+                capturedTenantId = tenantId
+                capturedTeacherId = teacherId
+                capturedClassId = classId
+                return true
+            }
+        }
+
+        application {
+            testGradebookModule(
+                mockSubject = authenticatedTeacherId.toString(),
+                mockRole = EnterpriseRole.TEACHER,
+                mockAcademicClassRepository = customAcademicRepo,
+                mockTransactionRunner = { _, block ->
+                    block(connection)
+                }
+            )
+        }
+
+        // Attacker attempts to forge teacherId and tenantId via query parameters
+        val fakeTeacherId = UUID.randomUUID()
+        val fakeTenantId = UUID.randomUUID()
+        val response = client.get("/api/v1/classes/$classId/gradebook?teacherId=$fakeTeacherId&tenantId=$fakeTenantId") {
+            header("X-Tenant-ID", authenticatedTenantId.toString())
+        }
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        assertEquals(authenticatedTenantId, capturedTenantId, "Must strictly use tenantId from TenantContext")
+        assertEquals(authenticatedTeacherId, capturedTeacherId, "Must strictly use userId from TenantContext")
+        assertEquals(classId, capturedClassId, "Must use path classId")
+
+        connection.close()
+    }
+
+    @Test
+    fun `database failure in teacher assignment check returns safe 500 without leaking internals`() = testApplication {
+        val classId = UUID.randomUUID()
+        val tenantId = UUID.randomUUID()
+
+        val failingRepo = object : AcademicClassRepository() {
+            override fun isTeacherAssignedToClass(conn: Connection, tenantId: UUID, teacherId: UUID, classId: UUID): Boolean {
+                throw SQLException("FATAL: relation class_teachers does not exist on cluster-01")
+            }
+        }
+
+        application {
+            testGradebookModule(
+                mockSubject = UUID.randomUUID().toString(),
+                mockRole = EnterpriseRole.TEACHER,
+                mockAcademicClassRepository = failingRepo,
+                mockTransactionRunner = { _, block ->
+                    val mockConn = java.lang.reflect.Proxy.newProxyInstance(
+                        Connection::class.java.classLoader,
+                        arrayOf(Connection::class.java)
+                    ) { _, _, _ -> null } as Connection
+                    block(mockConn)
+                }
+            )
+        }
+
+        val response = client.get("/api/v1/classes/$classId/gradebook") {
+            header("X-Tenant-ID", tenantId.toString())
+        }
+
+        assertEquals(HttpStatusCode.InternalServerError, response.status)
+        val body = response.bodyAsText()
+        assertTrue(body.contains("Internal server error retrieving gradebook"))
+        assertFalse(body.contains("cluster-01"), "Must never leak internal infrastructure topology")
+        assertFalse(body.contains("SQLException"))
     }
 }

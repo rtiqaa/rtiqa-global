@@ -181,4 +181,7 @@ interface RtiqaApiService {
     suspend fun getClassGradebook(
         @Path("classId") classId: String
     ): Response<ClassGradebookDto>
+
+    @GET("api/v1/classes")
+    suspend fun getAcademicClasses(): Response<List<AcademicClassDto>>
 }

@@ -9,9 +9,13 @@ import com.rtiqa.core.data.remote.NodeAuthDataSourceImpl
 import com.rtiqa.core.network.RestNetworkClient
 import com.rtiqa.core.network.session.RestSessionStoreImpl
 import com.rtiqa.core.network.session.RestSessionStore
+import com.rtiqa.core.data.datasource.AcademicClassRemoteDataSource
+import com.rtiqa.core.data.datasource.GradebookRemoteDataSource
+import com.rtiqa.core.data.repository.AcademicClassRepositoryImpl
 import com.rtiqa.core.data.repository.AuthRepositoryImpl
 import com.rtiqa.core.data.repository.CourseRepositoryImpl
 import com.rtiqa.core.data.repository.DownloadManagerImpl
+import com.rtiqa.core.data.repository.GradebookRepositoryImpl
 import com.rtiqa.core.data.repository.PermissionManagerImpl
 import com.rtiqa.core.data.repository.QuizRepositoryImpl
 import com.rtiqa.core.data.repository.UserRepositoryImpl
@@ -23,11 +27,13 @@ import com.rtiqa.core.data.sync.OfflineSyncManager
 import com.rtiqa.core.database.RtiqaDatabase
 import com.rtiqa.core.di.RtiqaCoreDiContainer
 import com.rtiqa.core.domain.di.DomainUseCasesContainer
+import com.rtiqa.core.domain.repository.AcademicClassRepository
 import com.rtiqa.core.domain.repository.AiRepositoryContract
 import com.rtiqa.core.domain.repository.AuthRemoteDataSource
 import com.rtiqa.core.domain.repository.AuthRepositoryContract
 import com.rtiqa.core.domain.repository.CourseRepositoryContract
 import com.rtiqa.core.domain.repository.DownloadManagerContract
+import com.rtiqa.core.domain.repository.GradebookRepository
 import com.rtiqa.core.domain.repository.OfflineSyncContract
 import com.rtiqa.core.domain.repository.PermissionContract
 import com.rtiqa.core.domain.repository.QuizRepositoryContract
@@ -191,6 +197,22 @@ class AppDiContainer(val context: Context) {
 
     val aiRepository: AiRepositoryContract by lazy {
         GeminiAiRepositoryImpl(aiInsightDao = database.aiInsightDao())
+    }
+
+    val gradebookRemoteDataSource: GradebookRemoteDataSource by lazy {
+        GradebookRemoteDataSource(apiService)
+    }
+
+    val gradebookRepository: GradebookRepository by lazy {
+        GradebookRepositoryImpl(gradebookRemoteDataSource)
+    }
+
+    val academicClassRemoteDataSource: AcademicClassRemoteDataSource by lazy {
+        AcademicClassRemoteDataSource(apiService)
+    }
+
+    val academicClassRepository: AcademicClassRepository by lazy {
+        AcademicClassRepositoryImpl(academicClassRemoteDataSource)
     }
 
     val domainUseCasesContainer: DomainUseCasesContainer by lazy {
