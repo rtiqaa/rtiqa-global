@@ -3,9 +3,12 @@ package com.rtiqa.core.network.model
 import com.rtiqa.core.network.api.AcademicClassDto
 import com.rtiqa.core.network.api.LessonProgressRequestDto
 import com.rtiqa.core.network.api.LessonProgressResponseDto
+import com.rtiqa.core.network.api.AuthResponseDto
+import com.rtiqa.core.network.api.AcademicClassDto
 import com.rtiqa.core.network.api.NetworkCourseDto
 import com.rtiqa.core.network.api.NetworkLessonDto
 import com.rtiqa.core.network.api.RestLoginRequest
+import com.rtiqa.core.network.RetrofitNetworkClient
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import org.junit.Assert.assertEquals
@@ -20,6 +23,77 @@ class RestDtoSerializationTest {
     private val moshi: Moshi = Moshi.Builder()
         .add(KotlinJsonAdapterFactory())
         .build()
+
+    @Test
+    fun `AcademicClassDto serializes and deserializes correctly matching Ktor response`() {
+        val ktorJson = """
+            {
+              "id": "c_math_101",
+              "name": "الصف الأول ثانوي - أ",
+              "academicYear": "1446-1447",
+              "term": "الفصل الأول"
+            }
+        """.trimIndent()
+
+        val adapter = moshi.adapter(AcademicClassDto::class.java)
+        val dto = adapter.fromJson(ktorJson)
+
+        assertNotNull(dto)
+        assertEquals("c_math_101", dto?.id)
+        assertEquals("الصف الأول ثانوي - أ", dto?.name)
+        assertEquals("1446-1447", dto?.academicYear)
+        assertEquals("الفصل الأول", dto?.term)
+
+        val serializedJson = adapter.toJson(dto)
+        val deserializedAgain = adapter.fromJson(serializedJson)
+        assertEquals(dto, deserializedAgain)
+    }
+
+    @Test
+    fun `AcademicClassDto preserves nullable academicYear and term as null`() {
+        val ktorJson = """
+            {
+              "id": "c_science_201",
+              "name": "الصف الثاني ثانوي - ب",
+              "academicYear": null,
+              "term": null
+            }
+        """.trimIndent()
+
+        val adapter = moshi.adapter(AcademicClassDto::class.java)
+        val dto = adapter.fromJson(ktorJson)
+
+        assertNotNull(dto)
+        assertEquals("c_science_201", dto?.id)
+        assertEquals("الصف الثاني ثانوي - ب", dto?.name)
+        assertNull(dto?.academicYear)
+        assertNull(dto?.term)
+    }
+
+    @Test
+    fun `AuthResponseDto parses organization id with production Moshi configuration`() {
+        val json = """
+            {
+              "token": "server-token",
+              "organization_id": "org-42",
+              "user": {
+                "id": "u1",
+                "email": "user@example.com",
+                "name": "User",
+                "streakCount": 1,
+                "totalXp": 100
+              }
+            }
+        """.trimIndent()
+
+        val adapter = RetrofitNetworkClient.createMoshi().adapter(AuthResponseDto::class.java)
+        val response = adapter.fromJson(json)
+
+        assertNotNull(response)
+        assertEquals("server-token", response?.token)
+        assertEquals("org-42", response?.organizationId)
+        assertEquals("u1", response?.user?.id)
+    }
 
     @Test
     fun `DTO serialization and deserialization works`() {

@@ -19,6 +19,10 @@ import com.rtiqa.core.data.repository.GradebookRepositoryImpl
 import com.rtiqa.core.data.repository.PermissionManagerImpl
 import com.rtiqa.core.data.repository.QuizRepositoryImpl
 import com.rtiqa.core.data.repository.UserRepositoryImpl
+import com.rtiqa.core.data.datasource.AcademicClassRemoteDataSource
+import com.rtiqa.core.data.datasource.GradebookRemoteDataSource
+import com.rtiqa.core.data.repository.AcademicClassRepositoryImpl
+import com.rtiqa.core.data.repository.GradebookRepositoryImpl
 import com.rtiqa.core.data.sync.OfflineSyncManager
 import com.rtiqa.core.database.RtiqaDatabase
 import com.rtiqa.core.di.RtiqaCoreDiContainer
@@ -35,6 +39,8 @@ import com.rtiqa.core.domain.repository.PermissionContract
 import com.rtiqa.core.domain.repository.QuizRepositoryContract
 import com.rtiqa.core.domain.repository.RemoteSyncDataSource
 import com.rtiqa.core.domain.repository.UserRepositoryContract
+import com.rtiqa.core.domain.repository.AcademicClassRepository
+import com.rtiqa.core.domain.repository.GradebookRepository
 import com.rtiqa.core.network.RetrofitNetworkClient
 import com.rtiqa.core.network.api.RtiqaApiService
 import com.rtiqa.core.network.monitor.ConnectivityManagerNetworkMonitor
@@ -103,6 +109,22 @@ class AppDiContainer(val context: Context) {
         KtorRemoteSyncDataSource(apiService)
     }
 
+    val gradebookRemoteDataSource: GradebookRemoteDataSource by lazy {
+        GradebookRemoteDataSource(apiService)
+    }
+
+    val gradebookRepository: GradebookRepository by lazy {
+        GradebookRepositoryImpl(gradebookRemoteDataSource)
+    }
+
+    val academicClassRemoteDataSource: AcademicClassRemoteDataSource by lazy {
+        AcademicClassRemoteDataSource(apiService)
+    }
+
+    val academicClassRepository: AcademicClassRepository by lazy {
+        AcademicClassRepositoryImpl(academicClassRemoteDataSource)
+    }
+
     val offlineSyncManager: OfflineSyncManager by lazy {
         OfflineSyncManager(
             apiService = apiService,
@@ -134,7 +156,9 @@ class AppDiContainer(val context: Context) {
 
     val downloadManager: DownloadManagerContract by lazy {
         DownloadManagerImpl(
-            courseDao = database.courseDao()
+            courseDao = database.courseDao(),
+            lessonDao = database.lessonDao(),
+            apiService = apiService
         )
     }
 
@@ -201,7 +225,7 @@ class AppDiContainer(val context: Context) {
             offlineSync = offlineSyncContract,
             downloadManager = downloadManager,
             gradebookRepository = gradebookRepository,
-            academicClassRepository = academicClassRepository
+            academicClassRepository = academicClassRepository,
         )
     }
 

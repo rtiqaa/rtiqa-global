@@ -32,6 +32,7 @@ interface CourseRepositoryContract {
     fun getCourseById(courseId: String): Flow<Course?>
     fun getLessonsForCourse(courseId: String): Flow<List<Lesson>>
     fun getLessonById(lessonId: String): Flow<Lesson?>
+    suspend fun getCachedLessonById(lessonId: String): Lesson?
     fun getNextLesson(courseId: String, currentLessonId: String): Flow<Lesson?>
     fun getPagedCourses(request: PageRequest): Flow<PagedData<Course>>
     suspend fun searchCourses(query: String): List<Course>
@@ -84,6 +85,19 @@ interface OfflineSyncContract {
     suspend fun syncRemoteCourses(): RtiqaResult<Unit>
     suspend fun enqueueOfflineAction(actionType: String, payloadJson: String): RtiqaResult<Unit>
     fun observePendingSyncCount(): Flow<Int>
+}
+
+data class SettingsPreferences(
+    val languageCode: String = "ar",
+    val isDarkTheme: Boolean = false,
+    val isOfflineModeEnabled: Boolean = false
+)
+
+interface SettingsPreferencesContract {
+    val settingsFlow: Flow<SettingsPreferences>
+    suspend fun setLanguageCode(languageCode: String)
+    suspend fun setDarkTheme(enabled: Boolean)
+    suspend fun setOfflineMode(enabled: Boolean)
 }
 
 /**
