@@ -7,125 +7,13 @@ import com.rtiqa.core.domain.repository.DownloadManagerContract
 import com.rtiqa.core.domain.repository.OfflineSyncContract
 import com.rtiqa.core.domain.repository.QuizRepositoryContract
 import com.rtiqa.core.domain.repository.UserRepositoryContract
-import com.rtiqa.core.domain.repository.AcademicClassRepository
-import com.rtiqa.core.domain.repository.GradebookRepository
-import com.rtiqa.core.domain.usecase.GetAcademicClassesUseCase
-import com.rtiqa.core.domain.usecase.GetClassGradebookUseCase
 import com.rtiqa.core.domain.usecase.*
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import com.rtiqa.core.domain.repository.AcademicClassRepository
 import com.rtiqa.core.domain.repository.AcademicRepository
 import com.rtiqa.core.domain.repository.ClassRepository
 import com.rtiqa.core.domain.repository.EnterpriseRepository
 import com.rtiqa.core.domain.repository.GradebookRepository
 import com.rtiqa.core.domain.repository.SchoolManagementCoreRepository
-import com.rtiqa.core.domain.usecase.GetAcademicClassesUseCase
-import com.rtiqa.core.domain.usecase.GetClassGradebookUseCase
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /**
  * Dependency container aggregating domain UseCases provided to presentation ViewModels.
@@ -138,8 +26,6 @@ class DomainUseCasesContainer(
     aiRepository: AiRepositoryContract,
     downloadManager: DownloadManagerContract,
     offlineSync: OfflineSyncContract,
-    gradebookRepository: GradebookRepository,
-    academicClassRepository: AcademicClassRepository,
     enterpriseRepository: EnterpriseRepository? = null,
     academicRepository: AcademicRepository? = null,
     classRepository: ClassRepository? = null,
@@ -147,12 +33,6 @@ class DomainUseCasesContainer(
     gradebookRepository: GradebookRepository,
     academicClassRepository: AcademicClassRepository
 ) {
-    val getClassGradebookUseCase: GetClassGradebookUseCase by lazy {
-        GetClassGradebookUseCase(gradebookRepository)
-    }
-    val getAcademicClassesUseCase: GetAcademicClassesUseCase by lazy {
-        GetAcademicClassesUseCase(academicClassRepository)
-    }
     val loginUseCase by lazy { LoginUseCase(authRepository) }
     val registerUseCase by lazy { RegisterUseCase(authRepository) }
     val resetPasswordUseCase by lazy { ResetPasswordUseCase(authRepository) }
@@ -169,18 +49,18 @@ class DomainUseCasesContainer(
     val deleteCourseDownloadUseCase by lazy { DeleteCourseDownloadUseCase(downloadManager) }
     val saveCourseUseCase by lazy { SaveCourseUseCase(courseRepository) }
     val deleteCourseUseCase by lazy { DeleteCourseUseCase(courseRepository) }
-    val enrollCourseUseCase by lazy { com.rtiqa.core.domain.usecase.EnrollCourseUseCase(courseRepository) }
-    val toggleBookmarkUseCase by lazy { com.rtiqa.core.domain.usecase.ToggleBookmarkUseCase(courseRepository) }
-    val syncCoursesUseCase by lazy { com.rtiqa.core.domain.usecase.SyncCoursesUseCase(courseRepository) }
-    val getLessonDetailUseCase by lazy { com.rtiqa.core.domain.usecase.GetLessonDetailUseCase(courseRepository) }
-    val getNextLessonUseCase by lazy { com.rtiqa.core.domain.usecase.GetNextLessonUseCase(courseRepository) }
-    val saveLessonProgressUseCase by lazy { com.rtiqa.core.domain.usecase.SaveLessonProgressUseCase(courseRepository) }
+    val enrollCourseUseCase by lazy { EnrollCourseUseCase(courseRepository) }
+    val toggleBookmarkUseCase by lazy { ToggleBookmarkUseCase(courseRepository) }
+    val syncCoursesUseCase by lazy { SyncCoursesUseCase(courseRepository) }
+    val getLessonDetailUseCase by lazy { GetLessonDetailUseCase(courseRepository) }
+    val getNextLessonUseCase by lazy { GetNextLessonUseCase(courseRepository) }
+    val saveLessonProgressUseCase by lazy { SaveLessonProgressUseCase(courseRepository) }
 
-    val getQuizzesForCourseUseCase by lazy { com.rtiqa.core.domain.usecase.GetQuizzesForCourseUseCase(quizRepository) }
+    val getQuizzesForCourseUseCase by lazy { GetQuizzesForCourseUseCase(quizRepository) }
     val getQuizForCourseUseCase by lazy { GetQuizForCourseUseCase(quizRepository) }
-    val getQuizDetailUseCase by lazy { com.rtiqa.core.domain.usecase.GetQuizDetailUseCase(quizRepository) }
-    val getQuizHistoryUseCase by lazy { com.rtiqa.core.domain.usecase.GetQuizHistoryUseCase(quizRepository) }
-    val evaluateQuizAnswersUseCase by lazy { com.rtiqa.core.domain.usecase.EvaluateQuizAnswersUseCase() }
+    val getQuizDetailUseCase by lazy { GetQuizDetailUseCase(quizRepository) }
+    val getQuizHistoryUseCase by lazy { GetQuizHistoryUseCase(quizRepository) }
+    val evaluateQuizAnswersUseCase by lazy { EvaluateQuizAnswersUseCase() }
     val submitQuizResultUseCase by lazy { SubmitQuizResultUseCase(quizRepository, userRepository) }
 
     val askAiTutorUseCase by lazy { AskAiTutorUseCase(aiRepository) }
@@ -194,7 +74,6 @@ class DomainUseCasesContainer(
     val updateUserProfileUseCase by lazy { UpdateUserProfileUseCase(userRepository) }
     val updateUserStreakUseCase by lazy { UpdateUserStreakUseCase(userRepository) }
 
-    // Enterprise UseCases
     val enterpriseRepositoryInstance: EnterpriseRepository? = enterpriseRepository
     val getOrganizationsUseCase by lazy { enterpriseRepositoryInstance?.let { GetOrganizationsUseCase(it) } }
     val saveOrganizationUseCase by lazy { enterpriseRepositoryInstance?.let { SaveOrganizationUseCase(it) } }
@@ -220,10 +99,10 @@ class DomainUseCasesContainer(
     val saveStudyPlanUseCase by lazy { enterpriseRepositoryInstance?.let { SaveStudyPlanUseCase(it) } }
     val getEnterpriseMembersUseCase by lazy { enterpriseRepositoryInstance?.let { GetEnterpriseMembersUseCase(it) } }
     val saveEnterpriseMemberUseCase by lazy { enterpriseRepositoryInstance?.let { SaveEnterpriseMemberUseCase(it) } }
-    val deleteSemesterUseCase by lazy { enterpriseRepositoryInstance?.let { com.rtiqa.core.domain.usecase.DeleteSemesterUseCase(it) } }
-    val deleteDepartmentUseCase by lazy { enterpriseRepositoryInstance?.let { com.rtiqa.core.domain.usecase.DeleteDepartmentUseCase(it) } }
-    val deleteMajorUseCase by lazy { enterpriseRepositoryInstance?.let { com.rtiqa.core.domain.usecase.DeleteMajorUseCase(it) } }
-    val deleteStudyPlanUseCase by lazy { enterpriseRepositoryInstance?.let { com.rtiqa.core.domain.usecase.DeleteStudyPlanUseCase(it) } }
+    val deleteSemesterUseCase by lazy { enterpriseRepositoryInstance?.let { DeleteSemesterUseCase(it) } }
+    val deleteDepartmentUseCase by lazy { enterpriseRepositoryInstance?.let { DeleteDepartmentUseCase(it) } }
+    val deleteMajorUseCase by lazy { enterpriseRepositoryInstance?.let { DeleteMajorUseCase(it) } }
+    val deleteStudyPlanUseCase by lazy { enterpriseRepositoryInstance?.let { DeleteStudyPlanUseCase(it) } }
     val deleteEnterpriseMemberUseCase by lazy { enterpriseRepositoryInstance?.let { DeleteEnterpriseMemberUseCase(it) } }
 
     val getSchoolsUseCase by lazy { enterpriseRepositoryInstance?.let { GetSchoolsUseCase(it) } }
@@ -238,7 +117,6 @@ class DomainUseCasesContainer(
     val getCoursesForSchoolUseCase by lazy { GetCoursesForSchoolUseCase(courseRepository) }
     val getAssessmentsForSchoolUseCase by lazy { academicRepositoryInstance?.let { GetAssessmentsForSchoolUseCase(it) } }
 
-    // Classes Management UseCases
     val classRepositoryInstance: ClassRepository? = classRepository
     val getClassesForSchoolUseCase by lazy { classRepositoryInstance?.let { GetClassesForSchoolUseCase(it) } }
     val getClassByIdUseCase by lazy { classRepositoryInstance?.let { GetClassByIdUseCase(it) } }
@@ -247,7 +125,6 @@ class DomainUseCasesContainer(
     val validateClassNameUniquenessUseCase by lazy { classRepositoryInstance?.let { ValidateClassNameUniquenessUseCase(it) } }
     val reorderClassesUseCase by lazy { classRepositoryInstance?.let { ReorderClassesUseCase(it) } }
 
-    // Academic Platform UseCases
     val academicRepositoryInstance: AcademicRepository? = academicRepository
     val getModulesUseCase by lazy { academicRepositoryInstance?.let { GetModulesUseCase(it) } }
     val saveModuleUseCase by lazy { academicRepositoryInstance?.let { SaveModuleUseCase(it) } }
@@ -272,7 +149,6 @@ class DomainUseCasesContainer(
     val savePrerequisiteUseCase by lazy { academicRepositoryInstance?.let { SavePrerequisiteUseCase(it) } }
     val saveQuestionUseCase by lazy { academicRepositoryInstance?.let { SaveQuestionUseCase(it) } }
 
-    // School Management Core UseCases
     val schoolManagementCoreRepositoryInstance: SchoolManagementCoreRepository? = schoolManagementCoreRepository
     val getGradeLevelsForSchoolUseCase by lazy { schoolManagementCoreRepositoryInstance?.let { GetGradeLevelsForSchoolUseCase(it) } }
     val saveGradeLevelUseCase by lazy { schoolManagementCoreRepositoryInstance?.let { SaveGradeLevelUseCase(it) } }
@@ -288,12 +164,10 @@ class DomainUseCasesContainer(
     val evaluateUserPermissionUseCase by lazy { EvaluateUserPermissionUseCase() }
     val checkSchoolAccessUseCase by lazy { CheckSchoolAccessUseCase() }
 
-    // Gradebook UseCases
     val getClassGradebookUseCase: GetClassGradebookUseCase by lazy {
         GetClassGradebookUseCase(gradebookRepository)
     }
 
-    // Academic Classes UseCase
     val getAcademicClassesUseCase: GetAcademicClassesUseCase by lazy {
         GetAcademicClassesUseCase(academicClassRepository)
     }
