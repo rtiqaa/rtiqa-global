@@ -7,7 +7,6 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - "dependencies"
-      - "automerge"
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -15,4 +14,12 @@ updates:
       interval: "monthly"
     labels:
       - "ci/cd"
+      - "dependencies"
+
+  - package-ecosystem: "gradle"
+    directory: "/deploy/ktor-starter"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
       - "dependencies"
