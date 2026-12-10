@@ -69,7 +69,9 @@ The code in this repository is licensed under the [Apache License 2.0](LICENSE),
 
 ### Sponsorship and partnerships
 
-We welcome conversations with organizations and individuals interested in supporting accessible education and eligible open-source development. Fiscal hosting and sponsorship arrangements are subject to eligibility and applicable approvals; no active funding arrangement is implied.
+Rtiqa Global welcomes sponsorship inquiries now, during its development and foundation stage. Individuals, companies, educational institutions and public-benefit organizations can contact us to explore financial or in-kind support for eligible open-source development, testing, accessibility, localization and the infrastructure needed to advance the project.
+
+**Interested in becoming an early sponsor?** Contact [sponsors@rtiqa.com](mailto:sponsors@rtiqa.com) to discuss the proposed contribution, its intended use, and a mutually agreed, legally compliant payment or support arrangement. No active payment platform, fiscal-hosting approval, charitable status or tax-deductibility is claimed.
 
 | Contact | Address |
 | --- | --- |
@@ -130,7 +132,9 @@ We welcome conversations with organizations and individuals interested in suppor
 
 ### الرعاية والشراكات
 
-نرحب بالتواصل مع المؤسسات والأفراد المهتمين بدعم إتاحة التعليم وتطوير الأعمال المؤهلة مفتوحة المصدر. وتخضع ترتيبات الاستضافة المالية والرعاية لشروط الأهلية والموافقات اللازمة، ولا يعني ذلك وجود اتفاق تمويل قائم.
+ترحب رتقاء العالمية باستفسارات الرعاية الآن، خلال مرحلة التأسيس والتطوير. وندعو الأفراد والشركات والمؤسسات التعليمية والمنظمات ذات النفع العام إلى التواصل لبحث تقديم الدعم المالي أو العيني للأعمال المؤهلة مفتوحة المصدر، والاختبارات، وإتاحة الاستخدام، والتعريب والترجمة، والبنية التحتية اللازمة لتطوير المشروع.
+
+**هل ترغب في أن تكون من أوائل رعاة رتقاء؟** تواصل معنا عبر [sponsors@rtiqa.com](mailto:sponsors@rtiqa.com) لمناقشة المساهمة المقترحة وأوجه استخدامها وطريقة الدفع أو الدعم المتفق عليها والمتوافقة مع المتطلبات القانونية. ولا يعني هذا الإعلان وجود منصة دفع مفعلة أو موافقة على الاستضافة المالية أو صفة خيرية أو إعفاء ضريبي.
 
 | التواصل | العنوان |
 | --- | --- |
