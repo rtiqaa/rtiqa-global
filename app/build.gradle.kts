@@ -24,6 +24,12 @@ android {
   }
 
   signingConfigs {
+    create("debugConfig") {
+      storeFile = file("${rootDir}/debug.keystore")
+      storePassword = "android"
+      keyAlias = "androiddebugkey"
+      keyPassword = "android"
+    }
     create("release") {
       val keystorePath = System.getenv("KEYSTORE_PATH") ?: "${rootDir}/my-upload-key.jks"
       storeFile = file(keystorePath)
@@ -34,6 +40,9 @@ android {
   }
 
   buildTypes {
+    debug {
+      signingConfig = signingConfigs.getByName("debugConfig")
+    }
     release {
       isCrunchPngs = false
       isMinifyEnabled = false
@@ -63,6 +72,37 @@ android {
 secrets {
   propertiesFileName = ".env"
   defaultPropertiesFileName = ".env.example"
+  ignoreList.addAll(
+    listOf(
+      "AUTH_PROVIDER_NAME",
+      "DB_PROVIDER_NAME",
+      "DIRECTUS_ADMIN_EMAIL",
+      "DIRECTUS_ADMIN_PASSWORD",
+      "DIRECTUS_KEY",
+      "DIRECTUS_PORT",
+      "DIRECTUS_SECRET",
+      "KEYCLOAK_ADMIN",
+      "KEYCLOAK_ADMIN_PASSWORD",
+      "KEYCLOAK_PORT",
+      "KTOR_ENV",
+      "KTOR_PORT",
+      "LIVEKIT_API_KEY",
+      "LIVEKIT_API_SECRET",
+      "LIVEKIT_HTTP_PORT",
+      "MEDIA_PROVIDER_NAME",
+      "POSTGRES_DB",
+      "POSTGRES_PASSWORD",
+      "POSTGRES_PORT",
+      "POSTGRES_USER",
+      "QDRANT_API_KEY",
+      "QDRANT_GRPC_PORT",
+      "QDRANT_REST_PORT",
+      "SEARCH_PROVIDER_NAME",
+      "TYPESENSE_API_KEY",
+      "TYPESENSE_PORT",
+      "VECTOR_PROVIDER_NAME",
+    )
+  )
 }
 
 

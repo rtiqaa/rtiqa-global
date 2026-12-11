@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.CardMembership
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.MonetizationOn
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -67,6 +68,7 @@ fun ProfileScreen(
     userProfile: UserProfile,
     onNavigateToAdmin: () -> Unit = {},
     onNavigateToTeacherDashboard: () -> Unit = {},
+    onNavigateToIdentitySecurity: () -> Unit = {},
     onLogout: () -> Unit = {},
     isArabic: Boolean = true,
     modifier: Modifier = Modifier
@@ -177,6 +179,21 @@ fun ProfileScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(text = "لوحة تحكم المعلم", fontWeight = FontWeight.Bold)
                         }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = onNavigateToIdentitySecurity,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Security,
+                            contentDescription = "الهوية والأمان",
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = if (isArabic) "الهوية الرقمية والرقابة الأبوية" else "Digital Identity & Security", fontWeight = FontWeight.Bold)
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))

@@ -457,6 +457,7 @@ fun RtiqaApp(
                     userProfile = userProfile,
                     onNavigateToAdmin = { navController.navigate("admin_dashboard") },
                     onNavigateToTeacherDashboard = { navController.navigate("teacher_dashboard") },
+                    onNavigateToIdentitySecurity = { navController.navigate("identity_security") },
                     onLogout = {
                         scope.launch {
                             appDiContainer.authRepository.logout()
@@ -466,6 +467,28 @@ fun RtiqaApp(
                         }
                     },
                     isArabic = isArabic
+                )
+            }
+
+            composable("identity_security") {
+                com.rtiqa.mobile.ui.screens.IdentitySecurityScreen(
+                    userProfile = userProfile,
+                    isArabic = isArabic,
+                    onBack = { navController.popBackStack() },
+                    onUpdateChildMode = { enabled ->
+                        // Child mode safety enabled/disabled logic
+                    },
+                    onExportData = {
+                        // GDPR data export handler
+                    },
+                    onDeleteAccount = {
+                        scope.launch {
+                            appDiContainer.authRepository.logout()
+                            navController.navigate("welcome") {
+                                popUpTo("home") { inclusive = true }
+                            }
+                        }
+                    }
                 )
             }
 
@@ -701,6 +724,84 @@ fun RtiqaApp(
                     onAction = { action -> gradebookViewModel.onAction(action) },
                     onBack = { navController.popBackStack() }
                 )
+            }
+
+            composable("challenges_hub") {
+                val challengesViewModel: com.rtiqa.mobile.ui.challenges.ChallengesViewModel = viewModel()
+                com.rtiqa.mobile.ui.challenges.ChallengesHubScreen(
+                    viewModel = challengesViewModel,
+                    isArabic = isArabic,
+                    onBack = { navController.popBackStack() },
+                    onClaimReward = { xp, coins ->
+                        if (xp > 0 || coins > 0) {
+                            mainViewModel.addRewards(xp, coins)
+                        }
+                    }
+                )
+            }
+
+            composable("games_hub") {
+                val gamesViewModel: com.rtiqa.mobile.ui.games.GamesViewModel = viewModel()
+                com.rtiqa.mobile.ui.games.GamesHubScreen(
+                    viewModel = gamesViewModel,
+                    isArabic = isArabic,
+                    onBack = { navController.popBackStack() },
+                    onLaunchGame = { gameType, difficulty ->
+                        navController.navigate("game_play/${gameType.name}/${difficulty.name}")
+                    }
+                )
+            }
+
+            composable(
+                route = "game_play/{gameType}/{difficulty}",
+                arguments = listOf(
+                    navArgument("gameType") { type = NavType.StringType },
+                    navArgument("difficulty") { type = NavType.StringType }
+                )
+            ) { backStackEntry ->
+                val gameTypeName = backStackEntry.arguments?.getString("gameType") ?: "MATH_SPEED"
+                val diffName = backStackEntry.arguments?.getString("difficulty") ?: "MEDIUM"
+                val gameType = try { com.rtiqa.mobile.ui.games.GameType.valueOf(gameTypeName) } catch (e: Exception) { com.rtiqa.mobile.ui.games.GameType.MATH_SPEED }
+                val difficulty = try { com.rtiqa.mobile.ui.games.GameDifficulty.valueOf(diffName) } catch (e: Exception) { com.rtiqa.mobile.ui.games.GameDifficulty.MEDIUM }
+
+                when (gameType) {
+                    com.rtiqa.mobile.ui.games.GameType.MATH_SPEED -> {
+                        com.rtiqa.mobile.ui.games.MathGameScreen(
+                            difficulty = difficulty,
+                            isArabic = isArabic,
+                            onBack = { navController.popBackStack() },
+                            onGameCompleted = { score, xpEarned ->
+                                if (xpEarned > 0) {
+                                    mainViewModel.addRewards(xpEarned, 5)
+                                }
+                            }
+                        )
+                    }
+                    com.rtiqa.mobile.ui.games.GameType.MEMORY_MATRIX -> {
+                        com.rtiqa.mobile.ui.games.MemoryGameScreen(
+                            difficulty = difficulty,
+                            isArabic = isArabic,
+                            onBack = { navController.popBackStack() },
+                            onGameCompleted = { score, xpEarned ->
+                                if (xpEarned > 0) {
+                                    mainViewModel.addRewards(xpEarned, 5)
+                                }
+                            }
+                        )
+                    }
+                    com.rtiqa.mobile.ui.games.GameType.LOGIC_PUZZLE -> {
+                        com.rtiqa.mobile.ui.games.LogicGameScreen(
+                            difficulty = difficulty,
+                            isArabic = isArabic,
+                            onBack = { navController.popBackStack() },
+                            onGameCompleted = { score, xpEarned ->
+                                if (xpEarned > 0) {
+                                    mainViewModel.addRewards(xpEarned, 5)
+                                }
+                            }
+                        )
+                    }
+                }
             }
         }
     }
